@@ -2,7 +2,7 @@ name: Update Apple Podcast RSS Feeds
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 */2 * * *"
   push:
     branches:
       - main

@@ -132,6 +132,7 @@ describe("generateStaticSite", () => {
         outDir: nextOut,
         prevDir,
         sleepMs: 0,
+        sleepImpl: async () => {},
         fetchImpl: async () => makeResp(),
       });
 
@@ -185,5 +186,31 @@ describe("generateStaticSite", () => {
     });
 
     expect(failOutcome.failures).toEqual([{ id: "284910350", reason: "apple_not_found" }]);
+  });
+
+  it("retries transient Apple 429 responses and succeeds on recovery", async () => {
+    const outDir = await makeTempDir();
+    let calls = 0;
+    const outcome = await generateStaticSite({
+      config: CONFIG,
+      outDir,
+      sleepMs: 0,
+      sleepImpl: async () => {},
+      fetchImpl: async () => {
+        calls += 1;
+        if (calls === 1) {
+          return new Response("Too Many Requests", { status: 429, headers: { "Retry-After": "1" } });
+        }
+        return new Response(
+          makeApplePayload("1591595410", "乱翻书", [
+            { id: 100, guid: "ep-retry", name: "Recovered Ep", date: "2026-12-15T03:08:01Z" },
+          ]),
+          { status: 200 },
+        );
+      },
+    });
+    expect(calls).toBe(2);
+    expect(outcome.failures).toHaveLength(0);
+    expect(outcome.catalog.feeds[0]?.status).toBe("fresh");
   });
 });

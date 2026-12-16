@@ -97,6 +97,7 @@ type FetchAppleOutcome =
 async function fetchAppleLookup(
   params: URLSearchParams,
   fetchImpl: typeof fetch,
+  sleepImpl: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 ): Promise<FetchAppleOutcome> {
   const url = new URL("/lookup", APPLE_API_ORIGIN);
   url.search = params.toString();
@@ -106,25 +107,44 @@ async function fetchAppleLookup(
     return { ok: false, status: 502, reason: "invalid_upstream_origin" };
   }
 
-  let response: Response;
-  try {
-    response = await fetchImpl(url.toString(), {
-      method: "GET",
-      redirect: "manual",
-      headers: {
-        Accept: "application/json",
-        "User-Agent": USER_AGENT,
-      },
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
-  } catch (err) {
-    const isTimeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
-    return {
-      ok: false,
-      status: 503,
-      retryAfterSeconds: 30,
-      reason: isTimeout ? "apple_timeout" : "apple_network_error",
-    };
+  let response: Response | undefined;
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      response = await fetchImpl(url.toString(), {
+        method: "GET",
+        redirect: "manual",
+        headers: {
+          Accept: "application/json",
+          "User-Agent": USER_AGENT,
+        },
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      });
+    } catch (err) {
+      const isTimeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      if (attempt < maxAttempts) {
+        await sleepImpl(attempt * 3000);
+        continue;
+      }
+      return {
+        ok: false,
+        status: 503,
+        retryAfterSeconds: 30,
+        reason: isTimeout ? "apple_timeout" : "apple_network_error",
+      };
+    }
+
+    if ((response.status === 429 || response.status === 503) && attempt < maxAttempts) {
+      const retryAfterSec = parseRetryAfter(response.headers.get("Retry-After"));
+      const delayMs = retryAfterSec !== undefined ? Math.min(retryAfterSec, 30) * 1000 : attempt * 5000;
+      await sleepImpl(delayMs);
+      continue;
+    }
+    break;
+  }
+
+  if (!response) {
+    return { ok: false, status: 503, retryAfterSeconds: 30, reason: "apple_network_error" };
   }
 
   if (response.status >= 300 && response.status < 400) {
@@ -253,6 +273,7 @@ async function lookupStorefront(
   country: string,
   limit: number,
   fetchImpl: typeof fetch,
+  sleepImpl?: (ms: number) => Promise<void>,
 ): Promise<AppleLookupResult> {
   const params = new URLSearchParams({
     id: podcastId,
@@ -262,7 +283,7 @@ async function lookupStorefront(
     limit: String(limit),
   });
 
-  const fetched = await fetchAppleLookup(params, fetchImpl);
+  const fetched = await fetchAppleLookup(params, fetchImpl, sleepImpl);
   if (!fetched.ok) {
     return {
       kind: "upstream_error",
@@ -308,15 +329,16 @@ export async function lookupApplePodcast(
   explicitCountry: string | undefined,
   limit: number,
   fetchImpl: typeof fetch,
+  sleepImpl?: (ms: number) => Promise<void>,
 ): Promise<AppleLookupResult> {
   if (explicitCountry !== undefined) {
-    return lookupStorefront(podcastId, explicitCountry, limit, fetchImpl);
+    return lookupStorefront(podcastId, explicitCountry, limit, fetchImpl, sleepImpl);
   }
 
-  const usResult = await lookupStorefront(podcastId, "us", limit, fetchImpl);
+  const usResult = await lookupStorefront(podcastId, "us", limit, fetchImpl, sleepImpl);
   if (usResult.kind !== "not_found") {
     return usResult;
   }
 
-  return lookupStorefront(podcastId, "cn", limit, fetchImpl);
+  return lookupStorefront(podcastId, "cn", limit, fetchImpl, sleepImpl);
 }

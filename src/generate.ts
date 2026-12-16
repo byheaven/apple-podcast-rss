@@ -62,7 +62,7 @@ export async function generateStaticSite(options: GenerateOptions): Promise<Gene
     prevDir,
     repoSlug = "byheaven/apple-podcast-rss",
     fetchImpl = globalThis.fetch.bind(globalThis),
-    sleepMs = 1200,
+    sleepMs = 2200,
     sleepImpl = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
     now = () => new Date(),
   } = options;
@@ -108,7 +108,7 @@ export async function generateStaticSite(options: GenerateOptions): Promise<Gene
       return true;
     };
 
-    const result = await lookupApplePodcast(entry.id, entry.country, limit, fetchImpl);
+    const result = await lookupApplePodcast(entry.id, entry.country, limit, fetchImpl, sleepImpl);
 
     if (result.kind === "upstream_error") {
       if (!(await preserveStale(result.reason))) {

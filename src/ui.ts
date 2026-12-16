@@ -56,7 +56,7 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
         ? `<div class="show-latest" title="${safeLatest}">最新：${safeLatest}</div>`
         : "";
 
-      return `      <article class="show-item">
+      return `      <article class="show-item" data-search="${escapeXml(`${feed.title} ${feed.artistName} ${feed.id}`.toLowerCase())}">
         <div class="show-content">
           <div class="show-head">
             ${cover}
@@ -603,15 +603,16 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
   <main>
     <header>
       <h1>Apple Podcasts 转 RSS</h1>
-      <p class="lead">每小时通过 Apple 官方接口更新静态 RSS，贴入 Snipd 自动同步，音频直连原站。</p>
+      <p class="lead">每 2 小时通过 Apple 官方接口更新静态 RSS，贴入 Snipd 自动同步，音频直连原站。</p>
     </header>
 
     <section class="card" aria-label="已生成的播客 RSS">
       <div class="section-head">
-        <h2>已托管节目</h2>
+        <h2>已托管节目（${catalog.feeds.length} 档）</h2>
         <span class="hint">最近构建：${escapeXml(updatedDate || "刚刚")}</span>
       </div>
-      <div class="show-list">
+      ${catalog.feeds.length >= 8 ? `<div class="input-row"><input id="feed-filter" type="text" autocomplete="off" placeholder="按节目名、主播或 Apple ID 筛选" aria-label="筛选已托管节目" /></div>` : ""}
+      <div class="show-list" id="hosted-show-list">
 ${feedCards}
       </div>
     </section>
@@ -694,6 +695,18 @@ ${feedCards}
         btn.addEventListener("click", () => {
           const url = btn.getAttribute("data-copy-rss");
           if (url) copyText(url, btn, "复制 RSS");
+        });
+      }
+
+      const feedFilter = document.getElementById("feed-filter");
+      if (feedFilter) {
+        const showCards = Array.from(document.querySelectorAll("#hosted-show-list .show-item"));
+        feedFilter.addEventListener("input", () => {
+          const q = feedFilter.value.trim().toLowerCase();
+          for (const card of showCards) {
+            const hay = card.getAttribute("data-search") || "";
+            card.hidden = q.length > 0 && !hay.includes(q);
+          }
         });
       }
 
