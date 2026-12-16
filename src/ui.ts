@@ -57,16 +57,20 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
         : "";
 
       return `      <article class="show-item">
-        <div class="show-main">
-          ${cover}
-          <div class="show-meta">
-            <div class="show-title-row">
-              <h3 class="show-title">${safeTitle}</h3>
-              ${staleNote}
+        <div class="show-content">
+          <div class="show-head">
+            ${cover}
+            <div class="show-head-meta">
+              <div class="show-title-row">
+                <h3 class="show-title">${safeTitle}</h3>
+                ${staleNote}
+              </div>
+              <div class="show-sub">${metaParts.join(" · ")}</div>
             </div>
-            <div class="show-sub">${metaParts.join(" · ")}</div>
+          </div>
+          <div class="show-details">
             ${latestLine}
-            <div class="show-url mono">${safeRss}</div>
+            <div class="show-url mono" title="${safeRss}">${safeRss}</div>
           </div>
         </div>
         <div class="show-actions">
@@ -112,6 +116,7 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       --text-muted: #5c5952;
       --accent: #1d5cff;
       --accent-hover: #1549d6;
+      --focus-ring: #1d5cff;
       --accent-soft: #eaf0ff;
       --ok: #137333;
       --ok-soft: #e6f4ea;
@@ -132,9 +137,10 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
         --border-strong: #42423c;
         --text: #f2f1ec;
         --text-muted: #a6a49c;
-        --accent: #6c96ff;
-        --accent-hover: #89abff;
-        --accent-soft: rgba(108, 150, 255, 0.14);
+        --accent: #2563eb;
+        --accent-hover: #1d4ed8;
+        --focus-ring: #6c96ff;
+        --accent-soft: rgba(37, 99, 235, 0.2);
         --ok: #6dd58c;
         --ok-soft: rgba(109, 213, 140, 0.14);
         --warn: #f6c25b;
@@ -237,15 +243,23 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       min-width: 0;
     }
 
-    .show-main {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
+    .show-content {
       flex: 1 1 auto;
       min-width: 0;
+      display: grid;
+      grid-template-columns: 60px minmax(0, 1fr);
+      column-gap: 14px;
+      row-gap: 3px;
+      align-items: start;
+    }
+
+    .show-head {
+      display: contents;
     }
 
     .show-cover {
+      grid-column: 1;
+      grid-row: 1 / span 2;
       width: 60px;
       height: 60px;
       border-radius: 11px;
@@ -254,12 +268,22 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       flex-shrink: 0;
     }
 
-    .show-meta {
-      flex: 1 1 auto;
+    .show-head-meta {
+      grid-column: 2;
+      grid-row: 1;
       min-width: 0;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 3px;
+      gap: 2px;
+    }
+
+    .show-details {
+      grid-column: 2;
+      grid-row: 2;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
     }
 
     .show-title-row {
@@ -292,6 +316,9 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
     .show-url {
       color: var(--text-muted);
       font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .show-actions {
@@ -307,21 +334,24 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       flex-wrap: wrap;
     }
 
-    input[type="text"] {
-      flex: 1 1 280px;
-      min-width: 0;
+    input[type="text"], select {
       font: inherit;
       color: var(--text);
       background: var(--surface-subtle);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 11px 14px;
+      padding: 10px 13px;
       outline: none;
       transition: border-color 0.15s ease, background 0.15s ease;
     }
 
-    input[type="text"]:focus {
-      border-color: var(--accent);
+    input[type="text"] {
+      flex: 1 1 240px;
+      min-width: 0;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--focus-ring);
       background: var(--surface);
     }
 
@@ -377,11 +407,12 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       border-radius: 12px;
       padding: 14px 16px;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 10px;
     }
 
-    .result-box[hidden], .actions[hidden], .show-list[hidden], .status[hidden] {
-      display: none;
+    [hidden] {
+      display: none !important;
     }
 
     .mono {
@@ -465,6 +496,7 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
     .opml-body {
       padding: 16px 22px 22px;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 14px;
       border-top: 1px solid var(--border);
     }
@@ -481,7 +513,7 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
     }
 
     .dropzone.dragover {
-      border-color: var(--accent);
+      border-color: var(--focus-ring);
       background: var(--accent-soft);
     }
 
@@ -490,7 +522,9 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       border-radius: 11px;
       padding: 12px 14px;
       display: grid;
-      gap: 6px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      min-width: 0;
     }
 
     .opml-row-top {
@@ -499,6 +533,27 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
+    }
+
+    .opml-map-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .opml-select {
+      flex: 1 1 220px;
+      min-width: 0;
+      font-size: 13.5px;
+      padding: 7px 10px;
+    }
+
+    .opml-custom-input {
+      flex: 1 1 200px;
+      min-width: 0;
+      font-size: 13.5px;
+      padding: 7px 10px;
     }
 
     footer {
@@ -516,10 +571,31 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       .card { padding: 18px; }
       h1 { font-size: 22px; }
       .show-item { flex-direction: column; align-items: stretch; gap: 12px; }
-      .show-cover { width: 52px; height: 52px; }
+      .show-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 10px;
+      }
+      .show-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+      .show-cover {
+        grid-column: auto;
+        grid-row: auto;
+        width: 52px;
+        height: 52px;
+      }
+      .show-head-meta, .show-details {
+        grid-column: auto;
+        grid-row: auto;
+      }
       .show-actions { flex-direction: row; width: 100%; }
       .show-actions > * { flex: 1 1 0; }
       details.card > summary { flex-direction: column; align-items: flex-start; gap: 4px; }
+      footer .mono { font-size: 12px; }
     }
   </style>
 </head>
@@ -550,7 +626,7 @@ ${feedCards}
           id="apple-input"
           type="text"
           autocomplete="off"
-          placeholder="粘贴 Apple Podcasts 节目链接或数字 ID"
+          placeholder="粘贴 Apple Podcasts 节目链接或数字 ID（粘贴即自动解析）"
           aria-label="Apple Podcasts 节目链接或数字 ID"
         />
       </div>
@@ -560,6 +636,7 @@ ${feedCards}
         <div class="actions">
           <button type="button" id="copy-id-btn" class="btn-primary btn-sm">复制 ID</button>
           <button type="button" id="copy-url-btn" class="btn-secondary btn-sm">复制 RSS</button>
+          <a id="open-xml-link" class="btn-link btn-secondary btn-sm" href="#" target="_blank" rel="noopener noreferrer" hidden>查看 XML</a>
           <a id="open-action-link" class="btn-link btn-secondary btn-sm" href="${safeWorkflowUrl}" target="_blank" rel="noopener noreferrer">前往添加</a>
         </div>
         <p class="hint" id="add-tip">在 GitHub Actions 点击 Run workflow 并填入上述 ID，约 30 秒后生效。</p>
@@ -600,6 +677,7 @@ ${feedCards}
     (() => {
       const dataEl = document.getElementById("catalog-data");
       const catalog = JSON.parse(dataEl.textContent || "{}");
+      const feeds = Array.isArray(catalog.feeds) ? catalog.feeds : [];
 
       async function copyText(text, btn, idleLabel) {
         try {
@@ -625,6 +703,8 @@ ${feedCards}
       const addRssUrl = document.getElementById("add-rss-url");
       const copyIdBtn = document.getElementById("copy-id-btn");
       const copyUrlBtn = document.getElementById("copy-url-btn");
+      const openXmlLink = document.getElementById("open-xml-link");
+      const openActionLink = document.getElementById("open-action-link");
       const addError = document.getElementById("add-error");
       const addTip = document.getElementById("add-tip");
 
@@ -634,19 +714,19 @@ ${feedCards}
       function parseAppleInput(raw) {
         const trimmed = raw.trim();
         if (!trimmed) return null;
-        const direct = /^(?:id)?([0-9]{1,20})$/i.exec(trimmed);
+        const direct = /^(?:id)?([0-9]{6,20})$/i.exec(trimmed);
         if (direct && direct[1]) {
           const id = direct[1].replace(/^0+/, "");
-          return id || null;
+          return id.length >= 6 ? id : null;
         }
         try {
           const parsed = new URL(trimmed);
           const host = parsed.hostname.toLowerCase();
           if (host !== "podcasts.apple.com" && host !== "itunes.apple.com") return null;
-          const match = /(?:^|\\/)id([0-9]{1,20})(?:\\/|$)/i.exec(parsed.pathname);
+          const match = /(?:^|\\/)id([0-9]{6,20})(?:\\/|$)/i.exec(parsed.pathname);
           if (!match || !match[1]) return null;
           const id = match[1].replace(/^0+/, "");
-          return id || null;
+          return id.length >= 6 ? id : null;
         } catch {
           return null;
         }
@@ -662,21 +742,32 @@ ${feedCards}
         const id = parseAppleInput(raw);
         if (!id) {
           addPreview.hidden = true;
-          addError.textContent = "未能识别 Apple Podcasts 节目链接或纯数字 ID。";
+          addError.textContent = "未能识别 Apple Podcasts 节目链接或有效数字 ID（至少 6 位）。";
           addError.hidden = false;
           return;
         }
         addError.hidden = true;
         currentId = id;
         currentUrl = catalog.baseUrl + "/apple/" + id + ".xml";
-        const existing = (catalog.feeds || []).find((f) => f.id === id);
-        addLabel.textContent = existing
-          ? "节目已在托管清单中：" + existing.title + "（ID " + id + "）"
-          : "已识别 Apple 节目 ID " + id;
+        const existing = feeds.find((f) => f.id === id);
+
         addRssUrl.textContent = currentUrl;
-        addTip.textContent = existing
-          ? "可直接复制上方 RSS 地址粘贴到 Snipd。"
-          : "点击「前往添加」并在 GitHub Actions 输入该 ID，约 30 秒后该 RSS 地址生效。";
+        if (existing) {
+          addLabel.textContent = "节目已在托管清单中：" + existing.title + "（ID " + id + "）";
+          copyIdBtn.hidden = true;
+          openActionLink.hidden = true;
+          copyUrlBtn.className = "btn-primary btn-sm";
+          openXmlLink.href = currentUrl;
+          openXmlLink.hidden = false;
+          addTip.textContent = "可直接复制上方 RSS 地址粘贴到 Snipd。";
+        } else {
+          addLabel.textContent = "已识别 Apple 节目 ID " + id;
+          copyIdBtn.hidden = false;
+          openActionLink.hidden = false;
+          copyUrlBtn.className = "btn-secondary btn-sm";
+          openXmlLink.hidden = true;
+          addTip.textContent = "点击「前往添加」并在 GitHub Actions 输入该 ID，约 30 秒后该 RSS 地址生效。";
+        }
         addPreview.hidden = false;
       });
 
@@ -702,7 +793,9 @@ ${feedCards}
       const opmlList = document.getElementById("opml-list");
 
       let opmlDoc = null;
-      let matchedReplacements = new Map();
+      let opmlEntries = [];
+      let openFeedCount = 0;
+      let totalOutlineCount = 0;
 
       function normalizeFeedUrl(raw) {
         try {
@@ -711,6 +804,10 @@ ${feedCards}
         } catch {
           return raw.trim().toLowerCase().replace(/^https?:\\/\\//, "").replace(/\\/+$/, "");
         }
+      }
+
+      function normalizeTitle(raw) {
+        return raw.trim().toLowerCase().replace(/\\s+/g, " ");
       }
 
       function isXiaoyuzhouFeed(raw) {
@@ -742,6 +839,147 @@ ${feedCards}
         opmlStatus.hidden = !msg;
       }
 
+      function resolveEntryTargetUrl(entry) {
+        if (entry.mode === "hosted" && entry.hostedId) {
+          const match = feeds.find((f) => f.id === entry.hostedId);
+          return match ? match.rssUrl : null;
+        }
+        if (entry.mode === "custom" && entry.customId) {
+          return catalog.baseUrl + "/apple/" + entry.customId + ".xml";
+        }
+        return null;
+      }
+
+      function updateOpmlSummary() {
+        const readyCount = opmlEntries.filter((e) => Boolean(resolveEntryTargetUrl(e))).length;
+        const pendingCount = opmlEntries.length - readyCount;
+        exportOpmlBtn.disabled = !opmlDoc || readyCount === 0;
+        setOpmlStatus(
+          "共读取 " + totalOutlineCount + " 个订阅：发现 " + opmlEntries.length + " 个受阻小宇宙源（" + readyCount + " 个已映射可导出替换，" + pendingCount + " 个待指定），" + openFeedCount + " 个开放源保持不变。",
+          readyCount > 0 ? "ok" : "",
+        );
+      }
+
+      function renderOpmlList() {
+        opmlList.textContent = "";
+        for (const entry of opmlEntries) {
+          const row = document.createElement("div");
+          row.className = "opml-row";
+
+          const top = document.createElement("div");
+          top.className = "opml-row-top";
+
+          const nameEl = document.createElement("strong");
+          nameEl.textContent = entry.title;
+          top.appendChild(nameEl);
+
+          const badge = document.createElement("span");
+          const targetUrl = resolveEntryTargetUrl(entry);
+          if (entry.matchKind === "exact-url" && entry.mode === "hosted") {
+            badge.className = "badge badge-ok";
+            badge.textContent = "已精确匹配原 RSS";
+          } else if (entry.matchKind === "title" && entry.mode === "hosted") {
+            badge.className = "badge badge-ok";
+            badge.textContent = "已按节目名匹配";
+          } else if (targetUrl) {
+            badge.className = "badge badge-ok";
+            badge.textContent = "已指定替换地址";
+          } else {
+            badge.className = "badge badge-warn";
+            badge.textContent = "未映射";
+          }
+          top.appendChild(badge);
+          row.appendChild(top);
+
+          const urlEl = document.createElement("div");
+          urlEl.className = "hint mono";
+          urlEl.textContent = targetUrl ? entry.xmlUrl + " → " + targetUrl : entry.xmlUrl;
+          row.appendChild(urlEl);
+
+          const ctrl = document.createElement("div");
+          ctrl.className = "opml-map-controls";
+
+          const sel = document.createElement("select");
+          sel.className = "opml-select";
+          sel.setAttribute("aria-label", entry.title + " 的替换目标");
+
+          const skipOpt = document.createElement("option");
+          skipOpt.value = "skip";
+          skipOpt.textContent = "暂不替换（保留原地址）";
+          sel.appendChild(skipOpt);
+
+          for (const f of feeds) {
+            const opt = document.createElement("option");
+            opt.value = "hosted:" + f.id;
+            opt.textContent = "替换为已托管：" + f.title + "（ID " + f.id + "）";
+            if (entry.mode === "hosted" && entry.hostedId === f.id) {
+              opt.selected = true;
+            }
+            sel.appendChild(opt);
+          }
+
+          const customOpt = document.createElement("option");
+          customOpt.value = "custom";
+          customOpt.textContent = "手动填入 Apple Podcasts 链接或 ID";
+          if (entry.mode === "custom") {
+            customOpt.selected = true;
+          }
+          sel.appendChild(customOpt);
+
+          ctrl.appendChild(sel);
+
+          if (entry.mode === "custom") {
+            const customInput = document.createElement("input");
+            customInput.type = "text";
+            customInput.className = "opml-custom-input";
+            customInput.placeholder = "粘贴 Apple 链接或数字 ID";
+            customInput.value = entry.customRaw || "";
+            customInput.setAttribute("aria-label", entry.title + " 的 Apple Podcasts 链接或 ID");
+            customInput.addEventListener("input", () => {
+              entry.customRaw = customInput.value;
+              entry.customId = parseAppleInput(customInput.value);
+              const nextUrl = resolveEntryTargetUrl(entry);
+              urlEl.textContent = nextUrl ? entry.xmlUrl + " → " + nextUrl : entry.xmlUrl;
+              badge.className = nextUrl ? "badge badge-ok" : "badge badge-warn";
+              badge.textContent = nextUrl ? "已指定替换地址（记得在 Actions 添加）" : "请输入有效 Apple ID";
+              updateOpmlSummary();
+            });
+            ctrl.appendChild(customInput);
+
+            const addLink = document.createElement("a");
+            addLink.className = "btn-link btn-secondary btn-sm";
+            addLink.href = catalog.workflowUrl;
+            addLink.target = "_blank";
+            addLink.rel = "noopener noreferrer";
+            addLink.textContent = "前往添加";
+            ctrl.appendChild(addLink);
+          }
+
+          sel.addEventListener("change", () => {
+            const val = sel.value;
+            if (val === "skip") {
+              entry.mode = "skip";
+              entry.hostedId = null;
+              entry.matchKind = "manual";
+            } else if (val === "custom") {
+              entry.mode = "custom";
+              entry.hostedId = null;
+              entry.matchKind = "manual";
+            } else if (val.startsWith("hosted:")) {
+              entry.mode = "hosted";
+              entry.hostedId = val.slice("hosted:".length);
+              entry.matchKind = "manual";
+            }
+            renderOpmlList();
+            updateOpmlSummary();
+          });
+
+          row.appendChild(ctrl);
+          opmlList.appendChild(row);
+        }
+        opmlList.hidden = opmlEntries.length === 0;
+      }
+
       async function handleOpmlFile(file) {
         if (!file) return;
         if (file.size > MAX_OPML_BYTES) {
@@ -771,75 +1009,59 @@ ${feedCards}
           return;
         }
 
-        const hostedByOriginalUrl = new Map();
-        for (const f of catalog.feeds || []) {
+        const hostedByUrl = new Map();
+        const hostedByTitle = new Map();
+        for (const f of feeds) {
           if (f.originalFeedUrl) {
-            hostedByOriginalUrl.set(normalizeFeedUrl(f.originalFeedUrl), f);
+            hostedByUrl.set(normalizeFeedUrl(f.originalFeedUrl), f);
+          }
+          const tKey = normalizeTitle(f.title || "");
+          if (tKey) {
+            const list = hostedByTitle.get(tKey) || [];
+            list.push(f);
+            hostedByTitle.set(tKey, list);
           }
         }
 
         opmlDoc = doc;
-        matchedReplacements = new Map();
-        opmlList.textContent = "";
-
-        let blockedCount = 0;
-        let readyCount = 0;
-        let openCount = 0;
+        opmlEntries = [];
+        openFeedCount = 0;
+        totalOutlineCount = outlines.length;
 
         for (const node of outlines) {
           const xmlUrl = node.getAttribute("xmlUrl") || "";
           const title = node.getAttribute("text") || node.getAttribute("title") || xmlUrl;
           if (!isXiaoyuzhouFeed(xmlUrl)) {
-            openCount += 1;
+            openFeedCount += 1;
             continue;
           }
-          blockedCount += 1;
-          const matched = hostedByOriginalUrl.get(normalizeFeedUrl(xmlUrl));
-          const row = document.createElement("div");
-          row.className = "opml-row";
 
-          const top = document.createElement("div");
-          top.className = "opml-row-top";
+          const urlMatch = hostedByUrl.get(normalizeFeedUrl(xmlUrl));
+          const titleCandidates = hostedByTitle.get(normalizeTitle(title)) || [];
+          const uniqueTitleMatch = !urlMatch && titleCandidates.length === 1 ? titleCandidates[0] : null;
+          const matched = urlMatch || uniqueTitleMatch;
 
-          const nameEl = document.createElement("strong");
-          nameEl.textContent = title;
-          top.appendChild(nameEl);
-
-          const badge = document.createElement("span");
-          if (matched) {
-            readyCount += 1;
-            matchedReplacements.set(xmlUrl, matched.rssUrl);
-            badge.className = "badge badge-ok";
-            badge.textContent = "已就绪 · 可直接替换";
-          } else {
-            badge.className = "badge badge-warn";
-            badge.textContent = "待添加到 shows.json";
-          }
-          top.appendChild(badge);
-          row.appendChild(top);
-
-          const urlEl = document.createElement("div");
-          urlEl.className = "hint mono";
-          urlEl.textContent = matched ? xmlUrl + " → " + matched.rssUrl : xmlUrl;
-          row.appendChild(urlEl);
-
-          opmlList.appendChild(row);
+          opmlEntries.push({
+            title,
+            xmlUrl,
+            mode: matched ? "hosted" : "skip",
+            hostedId: matched ? matched.id : null,
+            customRaw: "",
+            customId: null,
+            matchKind: urlMatch ? "exact-url" : uniqueTitleMatch ? "title" : "none",
+          });
         }
 
-        if (blockedCount === 0) {
+        if (opmlEntries.length === 0) {
           opmlControls.hidden = true;
           opmlList.hidden = true;
           setOpmlStatus("共读取 " + outlines.length + " 个订阅，全部为开放 RSS，无需替换。", "ok");
           return;
         }
 
-        opmlList.hidden = false;
         opmlControls.hidden = false;
-        exportOpmlBtn.disabled = readyCount === 0;
-        setOpmlStatus(
-          "共读取 " + outlines.length + " 个订阅：发现 " + blockedCount + " 个受阻小宇宙源（" + readyCount + " 个已就绪可导出替换，" + (blockedCount - readyCount) + " 个待添加），" + openCount + " 个开放源保持不变。",
-          readyCount > 0 ? "ok" : "",
-        );
+        renderOpmlList();
+        updateOpmlSummary();
       }
 
       pickOpmlBtn.addEventListener("click", () => opmlFileInput.click());
@@ -863,12 +1085,19 @@ ${feedCards}
       });
 
       exportOpmlBtn.addEventListener("click", () => {
-        if (!opmlDoc || matchedReplacements.size === 0) return;
+        if (!opmlDoc) return;
+        const replaceMap = new Map();
+        for (const entry of opmlEntries) {
+          const nextUrl = resolveEntryTargetUrl(entry);
+          if (nextUrl) replaceMap.set(entry.xmlUrl, nextUrl);
+        }
+        if (replaceMap.size === 0) return;
+
         const cloned = opmlDoc.cloneNode(true);
         let replaced = 0;
         for (const node of cloned.querySelectorAll("outline[xmlUrl]")) {
           const oldUrl = node.getAttribute("xmlUrl") || "";
-          const nextUrl = matchedReplacements.get(oldUrl);
+          const nextUrl = replaceMap.get(oldUrl);
           if (nextUrl) {
             node.setAttribute("xmlUrl", nextUrl);
             replaced += 1;
