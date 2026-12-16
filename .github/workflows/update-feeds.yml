@@ -1,0 +1,97 @@
+name: Update Apple Podcast RSS Feeds
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      add_show:
+        description: "Optional Apple Podcasts URL or numeric ID to add before rebuilding"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Add requested show to shows.json
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.add_show != '' }}
+        env:
+          ADD_SHOW_INPUT: ${{ inputs.add_show }}
+        run: |
+          npm run add-show -- "$ADD_SHOW_INPUT"
+          if ! git diff --quiet shows.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add shows.json
+            git commit -m "chore: add Apple Podcast show"
+            git push
+          fi
+
+      - name: Run typecheck and tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Restore previous feeds cache for stale fallback
+        uses: actions/cache/restore@v4
+        with:
+          path: prev-dist
+          key: apple-rss-feeds-${{ github.run_id }}
+          restore-keys: |
+            apple-rss-feeds-
+
+      - name: Generate static Podcast RSS feeds
+        run: npm run generate -- --out dist --prev prev-dist
+
+      - name: Prepare cache snapshot for next run
+        if: success()
+        run: |
+          rm -rf prev-dist
+          cp -R dist prev-dist
+
+      - name: Save generated feeds to cache
+        uses: actions/cache/save@v4
+        if: success()
+        with:
+          path: prev-dist
+          key: apple-rss-feeds-${{ github.run_id }}
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,14 @@
+{
+  "baseUrl": "https://byheaven.github.io/apple-podcast-rss",
+  "defaultLimit": 100,
+  "shows": [
+    {
+      "id": "1591595410",
+      "name": "乱翻书"
+    },
+    {
+      "id": "1834069371",
+      "name": "罗永浩的十字路口"
+    }
+  ]
+}
