@@ -162,6 +162,7 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       margin: 0 auto;
       padding: 44px 20px 64px;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 20px;
     }
 
@@ -198,7 +199,9 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       padding: 22px;
       box-shadow: var(--shadow);
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 16px;
+      min-width: 0;
     }
 
     .section-head {
@@ -217,7 +220,9 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
 
     .show-list {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 12px;
+      min-width: 0;
     }
 
     .show-item {
@@ -229,6 +234,7 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       border: 1px solid var(--border);
       border-radius: 12px;
       background: var(--surface);
+      min-width: 0;
     }
 
     .show-main {
@@ -252,6 +258,7 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       flex: 1 1 auto;
       min-width: 0;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 3px;
     }
 
@@ -381,6 +388,7 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 13px;
       word-break: break-all;
+      overflow-wrap: anywhere;
       line-height: 1.5;
     }
 
