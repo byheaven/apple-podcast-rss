@@ -40,7 +40,11 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
         ? `<img class="show-cover" src="${escapeXml(feed.artworkUrl)}" alt="" loading="lazy" />`
         : `<div class="show-cover show-cover-fallback" aria-hidden="true"></div>`;
 
-      const metaParts = [safeArtist, `${feed.episodeCount} 集`];
+      const metaParts: string[] = [];
+      if (feed.artistName && feed.artistName.trim() !== feed.title.trim()) {
+        metaParts.push(safeArtist);
+      }
+      metaParts.push(`${feed.episodeCount} 集`);
       if (latestDate) metaParts.push(`更新于 ${latestDate}`);
 
       const staleNote =
@@ -53,15 +57,17 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
         : "";
 
       return `      <article class="show-item">
-        ${cover}
-        <div class="show-meta">
-          <div class="show-title-row">
-            <h3 class="show-title">${safeTitle}</h3>
-            ${staleNote}
+        <div class="show-main">
+          ${cover}
+          <div class="show-meta">
+            <div class="show-title-row">
+              <h3 class="show-title">${safeTitle}</h3>
+              ${staleNote}
+            </div>
+            <div class="show-sub">${metaParts.join(" · ")}</div>
+            ${latestLine}
+            <div class="show-url mono">${safeRss}</div>
           </div>
-          <div class="show-sub">${metaParts.join(" · ")}</div>
-          ${latestLine}
-          <div class="show-url mono">${safeRss}</div>
         </div>
         <div class="show-actions">
           <button type="button" class="btn-primary btn-sm" data-copy-rss="${safeRss}">复制 RSS</button>
@@ -152,7 +158,7 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
     }
 
     main {
-      max-width: 760px;
+      max-width: 820px;
       margin: 0 auto;
       padding: 44px 20px 64px;
       display: grid;
@@ -216,12 +222,21 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
 
     .show-item {
       display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      padding: 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 16px;
       border: 1px solid var(--border);
       border-radius: 12px;
       background: var(--surface);
+    }
+
+    .show-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      flex: 1 1 auto;
+      min-width: 0;
     }
 
     .show-cover {
@@ -269,7 +284,7 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
 
     .show-url {
       color: var(--text-muted);
-      font-size: 12.5px;
+      font-size: 12px;
     }
 
     .show-actions {
@@ -415,6 +430,24 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
 
     details.card > summary::-webkit-details-marker { display: none; }
 
+    .summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .summary-chevron {
+      display: inline-block;
+      color: var(--text-muted);
+      transition: transform 0.16s ease;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    details[open] .summary-chevron {
+      transform: rotate(90deg);
+    }
+
     .summary-sub {
       font-weight: 400;
       font-size: 13px;
@@ -470,12 +503,15 @@ export function renderCatalogHtml(catalog: FeedsCatalog): string {
       padding: 0 4px;
     }
 
-    @media (max-width: 560px) {
+    @media (max-width: 600px) {
       main { padding: 28px 14px 48px; }
       .card { padding: 18px; }
       h1 { font-size: 22px; }
-      .show-item { flex-direction: column; }
+      .show-item { flex-direction: column; align-items: stretch; gap: 12px; }
+      .show-cover { width: 52px; height: 52px; }
       .show-actions { flex-direction: row; width: 100%; }
+      .show-actions > * { flex: 1 1 0; }
+      details.card > summary { flex-direction: column; align-items: flex-start; gap: 4px; }
     }
   </style>
 </head>
@@ -525,7 +561,7 @@ ${feedCards}
 
     <details class="card" id="opml-card">
       <summary>
-        <span>OPML 本地排查与替换</span>
+        <span class="summary-left"><span class="summary-chevron" aria-hidden="true">▸</span><span>OPML 本地排查与替换</span></span>
         <span class="summary-sub">识别受阻的小宇宙源，导出替换后的 Snipd 订阅文件</span>
       </summary>
       <div class="opml-body">
